@@ -58,3 +58,30 @@ export function destinationCategories(request) {
 export function destinationCountries(request) {
   return getJson(request, 'core/countries/');
 }
+
+/** One destination with its full details: gallery, plans and itineraries. */
+export function destination(request, slug) {
+  return getJson(request, `destinations/${slug}/`);
+}
+
+/**
+ * The first published destination, newest first, whose full details pass the check.
+ * Fails with the reason when none does, since the case then cannot run on this site.
+ */
+export async function destinationWhere(request, reason, check = () => true) {
+  for (const { slug } of await allDestinations(request)) {
+    const details = await destination(request, slug);
+    if (check(details)) return details;
+  }
+  throw new Error(`No destination ${reason}`);
+}
+
+/** The destinations the page suggests under "You might also like". */
+export function relatedDestinations(request, slug) {
+  return getJson(request, `destinations/${slug}/related/`);
+}
+
+/** A plan's upcoming departures, with the places left on each. */
+export function departures(request, slug, planId) {
+  return getJson(request, `destinations/${slug}/plans/${planId}/departures/`);
+}
