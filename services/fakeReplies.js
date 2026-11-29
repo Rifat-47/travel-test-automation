@@ -56,3 +56,13 @@ export function replyWithPages(page, request, destinations, pageSize = 12) {
     });
   });
 }
+
+/** The request a destination's page makes for its details. */
+export const DESTINATION = (slug) => isApi(`destinations/${slug}/`);
+
+/** The request for a destination's "You might also like" cards. */
+export const RELATED = (slug) => isApi(`destinations/${slug}/related/`);
+
+/** The request the booking panel makes for a plan's departures. */
+export const DEPARTURES = (slug, planId) =>
+  isApi(`destinations/${slug}/plans/${planId}/departures/`);

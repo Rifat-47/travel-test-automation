@@ -11,7 +11,7 @@ One document per feature, worked through in this order.
 | TRV-4 | [Navigation, footer and theme](TRV-4-navigation.md) | Automated |
 | TRV-5 | [Home](TRV-5-home.md) | Automated |
 | TRV-6 | [Destination list, search and filters](TRV-6-destinations.md) | Automated |
-| TRV-7 | Destination details, plans and departures | Planned |
+| TRV-7 | [Destination details, plans and departures](TRV-7-destination-details.md) | Automated |
 | TRV-8 | Wishlist | Planned |
 | TRV-9 | Booking and coupons | Planned |
 | TRV-10 | Checkout and Stripe payment | Planned |
