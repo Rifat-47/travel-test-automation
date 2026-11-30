@@ -7,6 +7,11 @@ export class Navbar {
     this.login = nav.getByRole('link', { name: 'Login', exact: true });
     this.register = nav.getByRole('link', { name: 'Register', exact: true });
     this.wishlist = nav.getByRole('link', { name: 'My Wishlist' });
+    // The number of saved destinations: on the top bar's heart, and next to My Wishlist in the
+    // phone menu. Only the bar's link has a label.
+    this.wishlistCount = nav.locator('a[href="/wishlist"][aria-label] span');
+    this.phoneWishlist = nav.locator('a[href="/wishlist"]:not([aria-label])');
+    this.phoneWishlistCount = this.phoneWishlist.locator('span');
     this.userMenu = nav.getByRole('button', { name: 'User menu' });
     // The open account menu: the button's wrapper holds the dropdown.
     this.accountMenu = this.userMenu.locator('xpath=..');

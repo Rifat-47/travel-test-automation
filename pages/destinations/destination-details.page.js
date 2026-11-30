@@ -15,6 +15,8 @@ export class DestinationDetailsPage {
 
     this.heading = main.getByRole('heading', { level: 1 });
     this.breadcrumb = main.getByRole('navigation').first();
+    // The wishlist heart next to the name, for a signed-in customer.
+    this.heart = this.heading.locator('xpath=..').getByRole('button', { name: /wishlist$/ });
     // The block with the name, rating, price, tagline and share buttons.
     this.titleBlock = this.heading.locator('xpath=../../../..');
     this.subtitle = this.heading.locator('xpath=../following-sibling::p');

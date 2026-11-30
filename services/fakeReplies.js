@@ -66,3 +66,9 @@ export const RELATED = (slug) => isApi(`destinations/${slug}/related/`);
 /** The request the booking panel makes for a plan's departures. */
 export const DEPARTURES = (slug, planId) =>
   isApi(`destinations/${slug}/plans/${planId}/departures/`);
+
+/** The request for the signed-in customer's wishlist. */
+export const WISHLIST = isApi('wishlist/');
+
+/** The request that saves or removes one destination in the wishlist. */
+export const WISHLIST_ITEM = (slug) => isApi(`wishlist/${slug}/`);
