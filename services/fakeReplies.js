@@ -72,3 +72,26 @@ export const WISHLIST = isApi('wishlist/');
 
 /** The request that saves or removes one destination in the wishlist. */
 export const WISHLIST_ITEM = (slug) => isApi(`wishlist/${slug}/`);
+
+/** The request that makes a booking (and lists the customer's bookings). */
+export const BOOKINGS = isApi('bookings/');
+
+/** Answers only the POST requests that match with this status and JSON body; others go through. */
+export function replyToPost(page, request, status, json) {
+  return page.route(request, (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status, json }) : route.fallback(),
+  );
+}
+
+/** Fails only the POST requests that match, as a failing server would. */
+export function failPost(page, request) {
+  return page.route(request, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 500,
+          contentType: 'text/html',
+          body: '<h1>Server Error (500)</h1>',
+        })
+      : route.fallback(),
+  );
+}
