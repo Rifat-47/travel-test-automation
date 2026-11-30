@@ -2,6 +2,7 @@ import { test as base, expect, request as playwrightRequest } from '@playwright/
 import { baseUrl, requireEnv } from '../config/env.js';
 import { newCustomer } from '../data/customers.js';
 import { loginByApi, registerByApi } from '../services/authApi.js';
+import { DjangoAdmin } from '../services/djangoAdmin.js';
 
 // Where the app keeps its sign-in in localStorage.
 const ACCESS_KEY = 'travello_access';
@@ -99,6 +100,54 @@ export const customerTest = base.extend({
   storageState: async ({ customerSession }, use) => {
     await use(await customerSession());
   },
+});
+
+/**
+ * Booking tests: guest tests (with signedIn) plus the Django admin.
+ * coupons.create(details) makes a coupon for the test; coupons.update(coupon, changes) changes it.
+ * Every booking the page makes is recorded. After the test, its bookings and coupons are removed
+ * through the admin, well inside the time an unpaid booking holds its places, so none expires
+ * and no email is sent.
+ */
+export const bookingTest = test.extend({
+  // eslint-disable-next-line no-empty-pattern
+  djangoAdmin: async ({}, use) => {
+    let admin;
+    await use(async () => (admin ??= await DjangoAdmin.open()));
+    await admin?.close();
+  },
+  coupons: async ({ djangoAdmin }, use) => {
+    const made = [];
+    await use({
+      create: async (details) => {
+        const coupon = await (await djangoAdmin()).createCoupon(details);
+        made.push(coupon);
+        return coupon;
+      },
+      update: async (coupon, changes) => (await djangoAdmin()).updateCoupon(coupon, changes),
+    });
+    for (const coupon of made) await (await djangoAdmin()).removeCoupon(coupon);
+  },
+  madeBookings: [
+    async ({ page, djangoAdmin }, use) => {
+      const ids = [];
+      const reading = [];
+      page.on('response', (response) => {
+        const { pathname } = new URL(response.url());
+        if (
+          pathname === '/api/v1/bookings/' &&
+          response.request().method() === 'POST' &&
+          response.status() === 201
+        ) {
+          reading.push(response.json().then(({ id }) => ids.push(id)));
+        }
+      });
+      await use(ids);
+      await Promise.allSettled(reading);
+      for (const id of ids) await (await djangoAdmin()).removeBooking(id);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
