@@ -61,16 +61,19 @@ export function readTokens(page) {
  * Guest tests. Nobody is signed in until a test calls signedIn(path), which
  * registers a new customer, signs them in, opens path and returns
  * { ...details, access, refresh }. That customer is the test's own, so it may log out.
+ * prepare(customer), when given, runs before path opens, to set up the customer's data.
  */
 export const test = base.extend({
   signedIn: async ({ page, request }, use) => {
-    await use(async (path = '/', overrides = {}) => {
+    await use(async (path = '/', overrides = {}, prepare = async () => {}) => {
       const customer = newCustomer(overrides);
       const { access, refresh } = await registerByApi(request, customer);
+      const signedInCustomer = { ...customer, access, refresh };
+      await prepare(signedInCustomer);
       await page.goto('/');
       await storeTokens(page, { access, refresh });
       await page.goto(path);
-      return { ...customer, access, refresh };
+      return signedInCustomer;
     });
   },
 });
