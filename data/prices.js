@@ -51,3 +51,6 @@ export const timesGuests = (price, guests) => toMoney(toUnits(price) * BigInt(gu
 
 /** The total before a coupon: the total due plus what the coupon took off. */
 export const plusSaving = (total, saving) => toMoney(toUnits(total) + toUnits(saving));
+
+/** A percentage of an amount, rounded to cents as the site rounds money. */
+export const percentOf = (amount, percent) => toMoney((toUnits(amount) * BigInt(percent)) / 100n);

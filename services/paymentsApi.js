@@ -27,3 +27,34 @@ export async function payment(request, access, id) {
   if (!response.ok()) throw new Error(`GET payments/${id} failed: HTTP ${response.status()}`);
   return response.json();
 }
+
+/**
+ * Pays for a booking as the payment page does, without the page: starts the payment, pays it
+ * with Stripe's test Visa card and has the site check it. The booking is then confirmed and the
+ * customer is sent the confirmation email. Returns the payment's number.
+ */
+export async function payByApi(request, access, bookingId) {
+  const headers = { Authorization: `Bearer ${access}` };
+  const started = await request.post(api('initiate/'), {
+    headers,
+    data: { booking_id: bookingId, gateway: 'stripe' },
+  });
+  if (!started.ok()) throw new Error(`Starting the payment failed: HTTP ${started.status()}`);
+  const {
+    client_secret: secret,
+    publishable_key: key,
+    payment_id: paymentId,
+  } = await started.json();
+  const intent = secret.split('_secret_')[0];
+  const paid = await request.post(`https://api.stripe.com/v1/payment_intents/${intent}/confirm`, {
+    form: { payment_method: 'pm_card_visa', client_secret: secret, key },
+  });
+  if ((await paid.json()).status !== 'succeeded') {
+    throw new Error(`Stripe did not take the test payment: HTTP ${paid.status()}`);
+  }
+  const checked = await request.post(api('verify/'), { headers, data: { payment_id: paymentId } });
+  if ((await checked.json()).status !== 'completed') {
+    throw new Error(`The site did not confirm the payment: HTTP ${checked.status()}`);
+  }
+  return paymentId;
+}

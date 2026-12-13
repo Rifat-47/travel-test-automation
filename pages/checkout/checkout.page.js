@@ -1,9 +1,9 @@
 // The payment page, /checkout/<booking number>: time left, booking summary, payment methods,
 // Stripe's card form and the refund policy.
 
-/** A test card typed into Stripe's card form. Any future expiry date, CVC and postcode work. */
-export const PAID_CARD = '4242 4242 4242 4242';
-export const DECLINED_CARD = '4000 0000 0000 0002';
+import { cardBoxIn, clearCard, typeCard } from './card-form.js';
+
+export { DECLINED_CARD, PAID_CARD } from './card-form.js';
 
 /** The class a payment method has while it is chosen. */
 export const CHOSEN = /(^|\s)border-teal-500(\s|$)/;
@@ -64,7 +64,7 @@ export class CheckoutPage {
 
     this.payNow = page.getByRole('button', { name: /^(Pay Now|Processing…)$/ });
     this.cardForm = page.locator('form').filter({ has: this.payNow });
-    this.cardBox = this.cardForm.locator('iframe').first();
+    this.cardBox = cardBoxIn(this.cardForm);
     this.cardError = this.cardForm.locator('p.text-red-500');
     this.secureNote = page.getByText(
       '🔒 Your payment is secured by Stripe. We never store your card details.',
@@ -95,23 +95,13 @@ export class CheckoutPage {
   }
 
   /** Types a card into Stripe's form: any future expiry date, any CVC and postcode. */
-  async typeCard(number, { expiry = '12 / 34', cvc = '123', postcode = '12345' } = {}) {
-    const frame = this.cardBox.contentFrame();
-    await frame.locator('input[name="cardnumber"]').pressSequentially(number);
-    if (number.replaceAll(' ', '').length < 16) return;
-    await frame.locator('input[name="exp-date"]').pressSequentially(expiry);
-    await frame.locator('input[name="cvc"]').pressSequentially(cvc);
-    const postal = frame.locator('input[name="postal"]');
-    if (await postal.isVisible()) await postal.pressSequentially(postcode);
+  typeCard(number) {
+    return typeCard(this.cardBox, number);
   }
 
-  /** Clears the card number box, for typing another card. */
-  async clearCard() {
-    const frame = this.cardBox.contentFrame();
-    for (const name of ['cardnumber', 'exp-date', 'cvc', 'postal']) {
-      const box = frame.locator(`input[name="${name}"]`);
-      if (await box.isVisible()) await box.clear();
-    }
+  /** Empties the card form, for typing another card. */
+  clearCard() {
+    return clearCard(this.cardBox);
   }
 
   /** Types the card and clicks Pay Now. */
