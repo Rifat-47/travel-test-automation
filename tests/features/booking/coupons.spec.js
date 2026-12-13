@@ -193,9 +193,9 @@ test('TRV-9-BKG25 The saving follows the number of guests', async ({
 
 test('TRV-9-BKG26 Another plan drops the coupon', async ({ page, request, signedIn, coupons }) => {
   const plans = await bookablePlans(request);
-  const [first, second] = plans.filter((p) =>
-    plans.some((q) => q !== p && q.destination.slug === p.destination.slug),
-  );
+  // Two plans of the same destination: the destination's plans, grouped.
+  const bySlug = Object.groupBy(plans, (p) => p.destination.slug);
+  const [first, second] = Object.values(bySlug).find((group) => group.length > 1) ?? [];
   expect(second, 'a destination with two plans that can be booked').toBeDefined();
   const coupon = await coupons.create(PERCENT_10);
   await signedIn('/');
