@@ -108,7 +108,7 @@ export const customerTest = base.extend({
  * departures.create(plan, date) makes a departure of the plan on that date and returns its id.
  * Every booking the page makes is recorded. After the test, its bookings and coupons are removed
  * through the admin, well inside the time an unpaid booking holds its places, so none expires
- * and no email is sent; then its departures and coupons.
+ * and no email is sent; then its departures and coupons. Reviews are recorded and removed too.
  */
 export const bookingTest = test.extend({
   // eslint-disable-next-line no-empty-pattern
@@ -160,6 +160,31 @@ export const bookingTest = test.extend({
       await use(ids);
       await Promise.allSettled(reading);
       for (const id of ids) await (await djangoAdmin()).removeBooking(id);
+    },
+    { auto: true },
+  ],
+  // Every review the page posts is recorded, and the test adds those it makes itself.
+  // After the test they are removed through the admin.
+  madeReviews: [
+    async ({ page, djangoAdmin }, use) => {
+      const ids = [];
+      const reading = [];
+      page.on('response', (response) => {
+        const { pathname } = new URL(response.url());
+        if (
+          /^\/api\/v1\/destinations\/[^/]+\/reviews\/$/.test(pathname) &&
+          response.request().method() === 'POST' &&
+          response.status() === 201
+        ) {
+          reading.push(response.json().then(({ id }) => ids.push(id)));
+        }
+      });
+      await use(ids);
+      await Promise.allSettled(reading);
+      for (const id of ids) {
+        // A review the test deleted on the page is gone already.
+        await (await djangoAdmin()).removeReview(id).catch(() => {});
+      }
     },
     { auto: true },
   ],
