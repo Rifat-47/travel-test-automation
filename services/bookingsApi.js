@@ -22,3 +22,27 @@ export function booking(request, access, id) {
 export async function bookings(request, access) {
   return (await getJson(request, access, '')).results;
 }
+
+/**
+ * Makes a booking for the customer, as Book Now does: { departure, guests, couponCode, message }.
+ * Returns the new booking, waiting for payment. The caller has it removed after the test.
+ */
+export async function createBooking(
+  request,
+  access,
+  { departure, guests = 1, couponCode, message },
+) {
+  const response = await request.post(api(''), {
+    headers: { Authorization: `Bearer ${access}` },
+    data: {
+      departure: departure.id,
+      guests,
+      ...(couponCode && { coupon_code: couponCode }),
+      ...(message && { message }),
+    },
+  });
+  if (response.status() !== 201) {
+    throw new Error(`Making a booking failed: HTTP ${response.status()} ${await response.text()}`);
+  }
+  return response.json();
+}

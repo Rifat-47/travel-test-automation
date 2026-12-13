@@ -95,3 +95,20 @@ export function failPost(page, request) {
       : route.fallback(),
   );
 }
+
+/** The request the payment page makes for one booking. */
+export const BOOKING = (id) => isApi(`bookings/${id}/`);
+
+/** The request for the payment methods the site offers. */
+export const PAYMENT_CONFIG = isApi('payments/config/');
+
+/** The request that starts a payment for a booking. */
+export const PAYMENT_START = isApi('payments/initiate/');
+
+/** Drops the first matching request as a lost connection would; later ones go through. */
+export function dropOnce(page, request) {
+  return page.route(request, (route) => route.abort('internetdisconnected'), { times: 1 });
+}
+
+/** The request a payment result page makes for one payment. */
+export const PAYMENT = (id) => isApi(`payments/${id}/`);

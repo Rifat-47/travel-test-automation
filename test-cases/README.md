@@ -14,7 +14,7 @@ One document per feature, worked through in this order.
 | TRV-7 | [Destination details, plans and departures](TRV-7-destination-details.md) | Automated |
 | TRV-8 | [Wishlist](TRV-8-wishlist.md) | Automated |
 | TRV-9 | [Booking and coupons](TRV-9-booking.md) | Automated |
-| TRV-10 | Checkout and Stripe payment | Planned |
+| TRV-10 | [Checkout and Stripe payment](TRV-10-checkout.md) | Automated |
 | TRV-11 | My Bookings: modify, cancel and refund | Planned |
 | TRV-12 | Reviews | Planned |
 | TRV-13 | Profile and change password | Planned |
