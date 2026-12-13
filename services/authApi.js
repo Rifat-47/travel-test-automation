@@ -46,3 +46,20 @@ export async function resetPasswordByApi(request, { uid, token }, password) {
   });
   if (!response.ok()) throw new Error(`Password reset failed: HTTP ${response.status()}`);
 }
+
+/** Removes the customer's profile picture, and its file on the server. */
+export async function removeAvatarByApi(request, access) {
+  const response = await request.delete(api('profile/avatar/'), {
+    headers: { Authorization: `Bearer ${access}` },
+  });
+  if (!response.ok()) throw new Error(`Removing the picture failed: HTTP ${response.status()}`);
+}
+
+/** The customer's profile as the site keeps it. */
+export async function profileByApi(request, access) {
+  const response = await request.get(api('profile/'), {
+    headers: { Authorization: `Bearer ${access}` },
+  });
+  if (!response.ok()) throw new Error(`GET profile failed: HTTP ${response.status()}`);
+  return response.json();
+}
