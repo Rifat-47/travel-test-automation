@@ -85,3 +85,33 @@ export function relatedDestinations(request, slug) {
 export function departures(request, slug, planId) {
   return getJson(request, `destinations/${slug}/plans/${planId}/departures/`);
 }
+
+/**
+ * Plans the server will take a booking for now: active, with a departure at least the site's
+ * minimum days away and at least `places` places left. Each comes with its destination and the
+ * departure with the most places (earliest on a tie), most places first.
+ */
+export async function bookablePlans(request, places = 1) {
+  const { min_booking_days: minDays } = await siteSettings(request);
+  const earliest = new Date();
+  earliest.setDate(earliest.getDate() + minDays);
+  const earliestIso = earliest.toLocaleDateString('en-CA');
+  const found = [];
+  for (const { slug } of await allDestinations(request)) {
+    const details = await destination(request, slug);
+    for (const plan of details.tour_plans) {
+      const open = (await departures(request, slug, plan.id))
+        .filter((d) => d.date >= earliestIso && d.available_slots >= places)
+        .toSorted((a, b) => b.available_slots - a.available_slots || a.date.localeCompare(b.date));
+      if (open.length) found.push({ destination: details, plan, departure: open[0] });
+    }
+  }
+  return found.toSorted((a, b) => b.departure.available_slots - a.departure.available_slots);
+}
+
+/** The plan and departure with the most places the server will take a booking for. */
+export async function bookable(request, places = 1) {
+  const [best] = await bookablePlans(request, places);
+  if (!best) throw new Error(`No departure can be booked for ${places} guests`);
+  return best;
+}
