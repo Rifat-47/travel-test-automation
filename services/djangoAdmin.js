@@ -1,7 +1,8 @@
 // The Django admin, signed in as the superadmin from .env. Used for what the site has no other
-// way to do: making, changing and removing coupons (each with a new code), making and removing
-// departures on chosen dates, and removing the bookings a test made. Removing a booking sends no
-// email; cancelling or letting it expire does.
+// way to do: making, changing and removing coupons (each with a new code), making, moving and
+// removing departures on chosen dates, changing a booking's status, and removing the bookings
+// and reviews a test made. Removing a booking sends no email; cancelling or letting it expire
+// does, and so does changing its status to confirmed, travelling, cancelled or completed.
 import { randomUUID } from 'node:crypto';
 import { request as playwrightRequest } from '@playwright/test';
 import { requireEnv } from '../config/env.js';
@@ -10,6 +11,7 @@ const adminUrl = () => (process.env.ADMIN_URL || 'http://localhost:8000/admin').
 const COUPONS = () => `${adminUrl()}/coupons/coupon`;
 const BOOKINGS = () => `${adminUrl()}/bookings/booking`;
 const DEPARTURES = () => `${adminUrl()}/destinations/departure`;
+const REVIEWS = () => `${adminUrl()}/reviews/review`;
 
 /** A new coupon code, in capitals as the site keeps them. */
 export const newCouponCode = () =>
@@ -24,6 +26,39 @@ const dateParts = (date) => {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
+
+const unescape = (text) =>
+  text
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#x27;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
+const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+
+/** The values a change form holds now: its boxes, ticked boxes, chosen options and text areas. */
+function formValues(html) {
+  // The page's own form; the header has a form of its own for logging out.
+  const start = html.search(/<form\b[^>]*\sid="\w+_form"/);
+  const form = html.slice(start, html.indexOf('</form>', start));
+  const values = {};
+  for (const [tag] of form.matchAll(/<input\b[^>]*>/g)) {
+    const name = attribute(tag, 'name');
+    const type = attribute(tag, 'type') ?? 'text';
+    if (!name || ['submit', 'button', 'file'].includes(type)) continue;
+    if (['checkbox', 'radio'].includes(type) && !/\schecked\b/.test(tag)) continue;
+    values[name] = unescape(attribute(tag, 'value') ?? (type === 'checkbox' ? 'on' : ''));
+  }
+  for (const [, tag, options] of form.matchAll(/(<select\b[^>]*>)([\s\S]*?)<\/select>/g)) {
+    const chosen = options.match(/<option\b[^>]*\sselected\b[^>]*>/)?.[0];
+    values[attribute(tag, 'name')] = chosen ? unescape(attribute(chosen, 'value') ?? '') : '';
+  }
+  for (const [, tag, text] of form.matchAll(/(<textarea\b[^>]*>)([\s\S]*?)<\/textarea>/g)) {
+    values[attribute(tag, 'name')] = unescape(text.replace(/^\r?\n/, ''));
+  }
+  delete values.csrfmiddlewaretoken;
+  return values;
+}
 
 /** The admin form's fields for a coupon. */
 function formFields(coupon) {
@@ -84,6 +119,12 @@ export class DjangoAdmin {
     return html;
   }
 
+  /** Saves a change form again with these fields changed and the rest as they are. */
+  async change(url, changes) {
+    const values = formValues(await (await this.api.get(url)).text());
+    await this.submit(url, { ...values, ...changes, _save: 'Save' });
+  }
+
   /** The admin id of the coupon with this code. */
   async couponIdOf(code) {
     const html = await (await this.api.get(`${COUPONS()}/?q=${code}`)).text();
@@ -130,6 +171,21 @@ export class DjangoAdmin {
     const id = html.match(/\/destinations\/departure\/(\d+)\/change\//)?.[1];
     if (!id) throw new Error(`The new departure on ${date} was not found in the Django admin`);
     return Number(id);
+  }
+
+  /** Moves a departure to another date (2026-03-01), past dates included. */
+  async moveDeparture(id, date) {
+    await this.change(`${DEPARTURES()}/${id}/change/`, { date });
+  }
+
+  /** Changes a booking's status. Confirmed, travelling, cancelled and completed email the customer. */
+  async setBookingStatus(id, status) {
+    await this.change(`${BOOKINGS()}/${id}/change/`, { status });
+  }
+
+  /** Removes a review. */
+  async removeReview(id) {
+    await this.submit(`${REVIEWS()}/${id}/delete/`, { post: 'yes' });
   }
 
   /** Removes a departure. Its bookings must be removed first. */

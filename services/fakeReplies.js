@@ -125,3 +125,9 @@ export const PAYMENT_CANCEL = (bookingId) => isApi(`payments/cancel/${bookingId}
 
 /** The request that changes a booking's date, plan or guests. */
 export const BOOKING_MODIFY = (id) => isApi(`bookings/${id}/modify/`);
+
+/** The request for a destination's reviews (the list, and posting one). */
+export const REVIEWS = (slug) => isApi(`destinations/${slug}/reviews/`);
+
+/** The request asking whether the signed-in customer may review a destination. */
+export const CAN_REVIEW = (slug) => isApi(`destinations/${slug}/reviews/can-review/`);
