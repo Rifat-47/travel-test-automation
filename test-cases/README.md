@@ -17,7 +17,7 @@ One document per feature, worked through in this order.
 | TRV-10 | [Checkout and Stripe payment](TRV-10-checkout.md) | Automated |
 | TRV-11 | [My Bookings: modify, cancel and refund](TRV-11-my-bookings.md) | Automated |
 | TRV-12 | [Reviews](TRV-12-reviews.md) | Automated |
-| TRV-13 | Profile and change password | Planned |
+| TRV-13 | [Profile and change password](TRV-13-profile.md) | Automated |
 | TRV-14 | Blog | Planned |
 | TRV-15 | Contact | Planned |
 | TRV-16 | About | Planned |

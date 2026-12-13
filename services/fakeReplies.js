@@ -131,3 +131,9 @@ export const REVIEWS = (slug) => isApi(`destinations/${slug}/reviews/`);
 
 /** The request asking whether the signed-in customer may review a destination. */
 export const CAN_REVIEW = (slug) => isApi(`destinations/${slug}/reviews/can-review/`);
+
+/** The request that reads and saves the customer's profile (details and picture). */
+export const PROFILE = isApi('auth/profile/');
+
+/** The request that changes the customer's password. */
+export const PASSWORD_CHANGE = isApi('auth/password/change/');
