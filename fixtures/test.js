@@ -105,9 +105,10 @@ export const customerTest = base.extend({
 /**
  * Booking tests: guest tests (with signedIn) plus the Django admin.
  * coupons.create(details) makes a coupon for the test; coupons.update(coupon, changes) changes it.
+ * departures.create(plan, date) makes a departure of the plan on that date and returns its id.
  * Every booking the page makes is recorded. After the test, its bookings and coupons are removed
  * through the admin, well inside the time an unpaid booking holds its places, so none expires
- * and no email is sent.
+ * and no email is sent; then its departures and coupons.
  */
 export const bookingTest = test.extend({
   // eslint-disable-next-line no-empty-pattern
@@ -128,8 +129,22 @@ export const bookingTest = test.extend({
     });
     for (const coupon of made) await (await djangoAdmin()).removeCoupon(coupon);
   },
+  // Departures made for the test, on chosen dates. madeBookings depends on this fixture so the
+  // bookings on them are removed first: a departure with bookings cannot be removed.
+  departures: async ({ djangoAdmin }, use) => {
+    const made = [];
+    await use({
+      create: async (plan, date) => {
+        const id = await (await djangoAdmin()).createDeparture(plan.id, date);
+        made.push(id);
+        return id;
+      },
+    });
+    for (const id of made) await (await djangoAdmin()).removeDeparture(id);
+  },
   madeBookings: [
-    async ({ page, djangoAdmin }, use) => {
+    // eslint-disable-next-line no-unused-vars -- departures is torn down after the bookings
+    async ({ page, djangoAdmin, departures }, use) => {
       const ids = [];
       const reading = [];
       page.on('response', (response) => {

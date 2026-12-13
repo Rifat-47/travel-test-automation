@@ -1,6 +1,7 @@
 // The Django admin, signed in as the superadmin from .env. Used for what the site has no other
-// way to do: making, changing and removing coupons (each with a new code), and removing the
-// bookings a test made. Removing a booking sends no email; cancelling or letting it expire does.
+// way to do: making, changing and removing coupons (each with a new code), making and removing
+// departures on chosen dates, and removing the bookings a test made. Removing a booking sends no
+// email; cancelling or letting it expire does.
 import { randomUUID } from 'node:crypto';
 import { request as playwrightRequest } from '@playwright/test';
 import { requireEnv } from '../config/env.js';
@@ -8,6 +9,7 @@ import { requireEnv } from '../config/env.js';
 const adminUrl = () => (process.env.ADMIN_URL || 'http://localhost:8000/admin').replace(/\/$/, '');
 const COUPONS = () => `${adminUrl()}/coupons/coupon`;
 const BOOKINGS = () => `${adminUrl()}/bookings/booking`;
+const DEPARTURES = () => `${adminUrl()}/destinations/departure`;
 
 /** A new coupon code, in capitals as the site keeps them. */
 export const newCouponCode = () =>
@@ -115,6 +117,24 @@ export class DjangoAdmin {
   /** Removes a booking, without the email a cancellation would send. */
   async removeBooking(id) {
     await this.submit(`${BOOKINGS()}/${id}/delete/`, { post: 'yes' });
+  }
+
+  /** Makes a departure of the plan on this date (2027-03-01) and returns its admin id. */
+  async createDeparture(planId, date) {
+    const html = await this.submit(`${DEPARTURES()}/add/`, {
+      tour_plan: String(planId),
+      date,
+      is_active: 'on',
+      _continue: 'Save and continue editing',
+    });
+    const id = html.match(/\/destinations\/departure\/(\d+)\/change\//)?.[1];
+    if (!id) throw new Error(`The new departure on ${date} was not found in the Django admin`);
+    return Number(id);
+  }
+
+  /** Removes a departure. Its bookings must be removed first. */
+  async removeDeparture(id) {
+    await this.submit(`${DEPARTURES()}/${id}/delete/`, { post: 'yes' });
   }
 
   async close() {

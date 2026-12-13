@@ -76,17 +76,17 @@ export const WISHLIST_ITEM = (slug) => isApi(`wishlist/${slug}/`);
 /** The request that makes a booking (and lists the customer's bookings). */
 export const BOOKINGS = isApi('bookings/');
 
-/** Answers only the POST requests that match with this status and JSON body; others go through. */
-export function replyToPost(page, request, status, json) {
+/** Answers only the requests with this method that match, with this status and JSON body. */
+export function replyToMethod(page, request, method, status, json) {
   return page.route(request, (route) =>
-    route.request().method() === 'POST' ? route.fulfill({ status, json }) : route.fallback(),
+    route.request().method() === method ? route.fulfill({ status, json }) : route.fallback(),
   );
 }
 
-/** Fails only the POST requests that match, as a failing server would. */
-export function failPost(page, request) {
+/** Fails only the requests with this method that match, as a failing server would. */
+export function failMethod(page, request, method) {
   return page.route(request, (route) =>
-    route.request().method() === 'POST'
+    route.request().method() === method
       ? route.fulfill({
           status: 500,
           contentType: 'text/html',
@@ -95,6 +95,13 @@ export function failPost(page, request) {
       : route.fallback(),
   );
 }
+
+/** Answers only the POST requests that match with this status and JSON body; others go through. */
+export const replyToPost = (page, request, status, json) =>
+  replyToMethod(page, request, 'POST', status, json);
+
+/** Fails only the POST requests that match, as a failing server would. */
+export const failPost = (page, request) => failMethod(page, request, 'POST');
 
 /** The request the payment page makes for one booking. */
 export const BOOKING = (id) => isApi(`bookings/${id}/`);
@@ -112,3 +119,9 @@ export function dropOnce(page, request) {
 
 /** The request a payment result page makes for one payment. */
 export const PAYMENT = (id) => isApi(`payments/${id}/`);
+
+/** The request that cancels a paid booking and refunds it. */
+export const PAYMENT_CANCEL = (bookingId) => isApi(`payments/cancel/${bookingId}/`);
+
+/** The request that changes a booking's date, plan or guests. */
+export const BOOKING_MODIFY = (id) => isApi(`bookings/${id}/modify/`);
