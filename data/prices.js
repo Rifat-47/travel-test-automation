@@ -48,3 +48,6 @@ export const lessSaving = (total, saving) => toMoney(toUnits(total) - toUnits(sa
 
 /** price × guests, as the booking panel shows it: two decimals. */
 export const timesGuests = (price, guests) => toMoney(toUnits(price) * BigInt(guests));
+
+/** The total before a coupon: the total due plus what the coupon took off. */
+export const plusSaving = (total, saving) => toMoney(toUnits(total) + toUnits(saving));
